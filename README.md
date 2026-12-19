@@ -1,4 +1,5 @@
 Replication Package: Repression Works (just not in moderation)
+from Yuri Zhukov
 ---------------------------------------------------------------------
 
 Updated 11/30/2022.
