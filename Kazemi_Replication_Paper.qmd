@@ -1,0 +1,180 @@
+---
+title: 'Final Replication and Extension Project'
+date: '`r format(Sys.Date(), "%B %d, %Y")`'
+format:
+  pdf:
+    number-sections: true
+    colorlinks: true
+    cite-method: biblatex
+    keep-tex: true
+    monofontoptions: "Scale=0.7"
+    include-in-header:
+      text: |
+        \usepackage{bm}
+        \usepackage{tikz}
+        \usepackage{tikz-cd}
+        \usetikzlibrary{arrows,automata,positioning,trees,decorations.markings}
+        \usepackage{tikz-qtree}
+        \usepackage{amsmath, booktabs, caption, longtable,listings,fancyvrb,fvextra}
+        \DeclareOldFontCommand{\bf}{\normalfont\bfseries}{\mathbf}
+fontsize: 10pt
+geometry: margin=1in
+graphics: yes
+bibliography: classbib.bib
+biblio-style: "authoryear-comp,natbib"
+---
+
+\input{mytexsymbols}
+
+```{r}
+#| label: setup
+#| echo: false
+#| results: false
+#| include: false
+#| cache: false
+library(here)
+source(here("qmd_setup.R"))
+library(tidyverse)
+library(estimatr)
+library(RItools)
+library(optmatch)
+library(propertee)
+load(here("meddat.rda"))
+```
+
+# **Repression and Resistance: A Replication of Zhukov (2023)**
+
+The following draft follows the eight numbered sections of the PS 530 final paper template and their respective length guidelines. It focuses exclusively on **Table 1, Panel C: Freedom of Discussion**, leaving the geographic extension for Parts 9 and 10.
+
+## **1. Introduction and Substantive Contribution**
+
+
+In “Repression Works (Just Not in Moderation),” Yuri Zhukov (2023) addresses a central puzzle in the political violence literature: why does government repression deter opposition in some contexts while intensifying resistance in others? Rather than treating deterrence and backlash as competing explanations, Zhukov argues that both can occur at different levels of repression. Specifically, he proposes a nonlinear relationship in which low and moderate levels of repression increase opposition violence, while extreme levels can undermine the opposition’s ability to sustain resistance. Zhukov examines this argument using subnational conflict data from Chechnya and a broader meta-analysis of 71 countries. Beyond demonstrating the potential existence of a threshold effect, the article examines how political and institutional conditions explain variation in the relationship between repression and opposition violence. This contribution shifts the discussion from whether repression works to understanding the conditions under which its effects vary, while highlighting the consequences of repression for civil liberties and political accountability.
+
+## **2. Focus of the Replication**
+
+I focus my replication on Panel C of Table 1 in Zhukov (2023, 1680), which examines the relationship between freedom of discussion and the estimated threshold of government repression. Specifically, I reproduce the proportion of countries with monotonically increasing dose-response functions and the median estimated thresholds across countries with relatively greater and lesser freedom of discussion. Zhukov presents these comparisons using polynomial and threshold regression models, along with two methods of standardizing estimated thresholds. I chose this section because it moves beyond the general relationship between government and opposition violence to examine how the political environment shapes that relationship. It also provides an opportunity to evaluate whether Zhukov’s findings hold across a broader geographic sample and whether they depend on the statistical choices underlying the original analysis.
+
+## **3. Research Design**
+
+Zhukov employs an observational research design that combines within-country comparisons of conflict dynamics with cross-national comparisons of political and institutional conditions. The broader study begins with a subnational analysis of Chechnya before evaluating whether similar relationships appear in other countries. This comparative approach addresses the possibility that evidence from Chechnya reflects characteristics specific to that conflict rather than a more general relationship between government repression and opposition violence (Zhukov 2023, 1674–76).
+
+In the cross-national analysis, Zhukov compares levels of opposition violence across province-month observations that experienced different levels of government violence in the preceding month. Using subnational observations allows him to identify variation that national-level measures would otherwise conceal. Governments may repress different regions at different intensities, and aggregating this variation to the national level could obscure the nonlinear relationship proposed by the theory. The temporal ordering of government and opposition violence also helps distinguish government repression from subsequent opposition responses.
+
+For Table 1, Zhukov introduces a second comparison between countries with relatively high and low levels of freedom of discussion. He uses political conditions around the beginning of the observed conflict to reduce concerns that subsequent government violence directly determines the measure of discussion freedom. This comparison evaluates whether variation in the estimated repression–resistance relationship corresponds with differences in political institutions.
+
+Nevertheless, the research design does not eliminate alternative explanations. Governments do not randomly select where or how intensely they repress, and freedom of discussion may correlate with regime type, state capacity, opposition strength, and prior conflict dynamics. Moreover, restrictions on political discussion may themselves reflect earlier political threats. Consequently, the design provides a useful comparison across diverse conflict environments, but it cannot independently establish that differences in freedom of discussion cause differences in the effectiveness of repression.
+
+## **4. Statistical Analysis and Model Specification**
+
+Zhukov (2023) estimates the relationship between government repression and subsequent opposition violence using dose-response functions (DRFs). Unlike an analysis that treats repression as a binary variable, this approach examines how predicted opposition violence changes across different observed levels of government violence. This distinction matters because Zhukov’s theory predicts a nonlinear relationship that a simple linear regression may fail to capture.
+
+Zhukov employs two model specifications. The first is a second-order polynomial regression, expressed in simplified form as:
+
+\\[ \log(Y\_{ik,t+1}+1)= \alpha_k+\beta\_{1k}T\_{ikt}+\beta\_{2k}T\_{ikt}^{2} +\nu_t+\epsilon\_{ikt} \\]
+
+Here, \\(Y\_{ik,t+1}\\) represents opposition violence in province \\(i\\), country \\(k\\), in the following month, while \\(T\_{ikt}\\) represents government violence in the preceding month. The linear and quadratic terms allow the relationship to change direction across different levels of repression. A positive linear coefficient and negative quadratic coefficient would be consistent with the inverted-U relationship proposed by Zhukov, although whether that relationship appears within the observed treatment range requires further examination.
+
+The second specification employs a threshold regression that allows the relationship between government and opposition violence to differ on either side of an estimated threshold. The author identifies country-specific thresholds by comparing candidate values and selecting the value that minimizes the sum of squared residuals. Unlike the polynomial model, which assumes a smooth relationship, the threshold model allows for a discontinuous change in predicted opposition violence.
+
+Zhukov estimates both models separately for each of the four conflict datasets, allowing intercepts and slopes to vary across countries. The replication code also includes random intercepts for year and month to account for shared temporal patterns. Although Zhukov uses more extensive covariate adjustment in his Chechnya analysis, the global model relies on a comparatively limited adjustment strategy. Country-level variation and temporal adjustment help account for some differences across observations, but they do not eliminate potential confounding within countries.
+
+To construct Table 1, Zhukov classifies the estimated country-specific dose-response functions according to their shape. He first calculates the proportion of monotonically increasing functions within each freedom-of-discussion category. He then compares median estimated turning points among cases for which a turning point appears in the predicted curve.
+
+Because the distribution of government violence varies considerably across countries and datasets, Zhukov standardizes the estimated thresholds using two methods:
+
+**Z-score standardization:**
+
+\\[ z_k=\frac{\widehat{\tau}\_k-\overline{T}\_k}{s_k} \\]
+
+**Min-Max standardization:**
+
+\\[ m_k=\frac{\widehat{\tau}\_k-T\_{k,\min}} {T\_{k,\max}-T\_{k,\min}} \\]
+
+The first method expresses estimated thresholds in standard deviations relative to average observed government violence. The second expresses their position within the observed range of government violence. These transformations facilitate comparisons across countries without assuming that raw event counts have equivalent substantive meanings across contexts.
+
+Finally, Zhukov uses one-sided Kolmogorov–Smirnov tests to assess differences between the distributions of estimates for countries with greater and lesser freedom of discussion. The use of two model specifications and two standardization methods also allows readers to evaluate the sensitivity of the findings to alternative analytical choices.
+
+## **5. Statistical Inference and Target Population**
+
+Zhukov’s statistical analysis attempts to draw inferences beyond the specific conflict observations included in his datasets. The cross-national meta-analysis seeks to determine whether the nonlinear relationship between repression and opposition violence represents a broader pattern across civil conflicts rather than a phenomenon unique to Chechnya.
+
+For Panel C of Table 1, the primary quantities of interest are differences in the distributions of estimated repression thresholds and the prevalence of monotonically increasing dose-response functions across countries with different levels of freedom of discussion. The Kolmogorov–Smirnov test evaluates whether observed differences between these distributions are consistent with the hypothesis that they originate from the same underlying distribution.
+
+However, identifying the appropriate target of statistical inference presents several challenges. Zhukov does not draw a random sample of countries from a clearly defined population, nor does he randomly assign governments to different levels of repression or freedom of discussion. Instead, the sample depends on the geographic coverage of conflict databases and the availability of sufficient variation in government violence. The most defensible target population, therefore, consists of conflict environments comparable to those represented in the study rather than all countries or all possible instances of repression.
+
+Another concern involves the independence of observations. Because multiple datasets cover some of the same countries, their estimated thresholds may reflect overlapping conflict dynamics. Treating these estimates as independent observations could produce overly optimistic assessments of uncertainty. Furthermore, the Kolmogorov–Smirnov tests compare estimated quantities without explicitly accounting for the uncertainty associated with estimating individual thresholds.
+
+I therefore interpret the reported p-values as model-dependent evidence of differences across the included conflict environments rather than definitive evidence of a causal relationship between freedom of discussion and the effectiveness of repression.
+
+## **6. Data and Measurement**
+
+Zhukov (2023, 1674–75) constructs his cross-national dataset using four established sources of political violence data: the Armed Conflict Location and Event Data Project (ACLED), the UCDP Georeferenced Event Dataset (GED), the Political Instability Task Force Worldwide Atrocities Dataset (PITF), and the Social Conflict Analysis Database (SCAD). The xSub framework harmonizes these sources across geographical and temporal units (Zhukov, Davenport, and Kostyuk 2019).
+
+The original meta-analysis covers 71 unique countries, with province-months serving as the unit of observation in the underlying regression models. For Table 1, the unit of comparison shifts to country-dataset combinations, as countries may appear in multiple conflict databases.
+
+The explanatory variable measures the number of government violence events in the previous month (`SIDEA_ANY`), while the outcome measures the number of opposition violence events in the current month (`SIDEB_ANY`). Freedom of discussion comes from the Varieties of Democracy (V-Dem) index (`v2xcl_disc`). Zhukov divides countries into relatively high and low freedom-of-discussion categories using the mean of the index as the dividing point.
+
+**Table 1. Geographic coverage of available replication data**
+
+| Data source          | Countries available | Countries in original 71-country set | Additional countries |
+| -------------------- | ------------------- | ------------------------------------ | -------------------- |
+| ACLED                | 100                 | 64                                   | 36                   |
+| GED                  | 121                 | 66                                   | 55                   |
+| PITF                 | 132                 | 70                                   | 62                   |
+| SCAD                 | 60                  | 43                                   | 17                   |
+| **Unique countries** | **154**             | **71**                               | **83**               |
+
+*Note: These figures describe the geographic coverage of the archived event files, not the final estimation sample. Countries appear in multiple sources.*
+
+My examination of the replication files reveals considerably broader geographic coverage than the original analytical sample. However, the availability of event data does not necessarily imply sufficient variation for model estimation. Zhukov excludes countries with limited variation in observed violence, and additional observations may disappear when merging event data with country-year political indicators. These restrictions potentially favor countries experiencing more sustained or intensive conflict, limiting the representativeness of the original sample.
+
+## **7. Replication Results**
+
+I reproduced Panel C of Table 1 using Zhukov’s replication materials, including the previously estimated dose-response functions and the country-year political data. Table 2 compares the original published results with my replication.
+
+**Table 2. Original and replicated results for freedom of discussion**
+
+| Measure and model      | Original: High FD | Original: Low FD | Original K–S | Replication: High FD | Replication: Low FD | Replication K–S |
+| ---------------------- | ----------------- | ---------------- | ------------ | -------------------- | ------------------- | --------------- |
+| Proportion: Polynomial | .05               | .03              | 0            | .05                  | .03                 | 0               |
+| Proportion: Threshold  | .29               | .19              | .1           | .29                  | .19                 | .1\*            |
+| Z-score: Polynomial    | 16.47             | 10.03            | .4\*\*\*     | 16.47                | 10.03               | .4\*\*\*        |
+| Z-score: Threshold     | 1.75              | 4.52             | .1           | 1.75                 | 4.52                | .1              |
+| Min-Max: Polynomial    | .53               | .50              | .3\*\*\*     | .53                  | .50                 | .3\*\*\*        |
+| Min-Max: Threshold     | .07               | .19              | .1           | .07                  | .19                 | .1              |
+
+*Note: FD denotes freedom of discussion. Proportions represent monotonically increasing dose-response functions; standardized values represent median estimated thresholds. Symbols: \* p < .05; \*\*\* p < .001.*
+
+My replication reproduces all substantive estimates and reported K–S statistics to the precision presented in the original article. The only discrepancy concerns the p-value annotation for the proportion of monotonically increasing dose-response functions in the threshold model.
+
+The results suggest that government violence exhibits a consistently positive relationship with opposition violence more frequently in countries with greater freedom of discussion. In the threshold model, this difference amounts to approximately 10 percentage points.
+
+However, the estimated relationship between freedom of discussion and threshold levels depends on the model specification. The polynomial model estimates a higher median threshold among countries with greater freedom of discussion, while the threshold regression indicates the opposite relationship. Consequently, although the replication supports Zhukov’s reported numerical findings, the substantive evidence concerning freedom of discussion remains sensitive to how the author models the relationship between repression and opposition violence.
+
+## **8. Analytical Sensitivity and Replication Discrepancies**
+
+Although I successfully reproduced the substantive estimates from the original analysis, one minor discrepancy emerged in the statistical inference. The replication reports a K–S statistic of 0.1 with a p-value below .05 for the proportion of monotonically increasing dose-response functions in the threshold model, whereas the published table reports the same statistic without an asterisk.
+
+Two factors could explain this discrepancy. First, differences between versions of R may affect how the Kolmogorov–Smirnov test calculates p-values. R has updated its implementation of the two-sample test to accommodate tied observations in exact p-value calculations. This change is particularly relevant because the variable identifying monotonically increasing functions takes only two values, resulting in numerous ties.&#x20;
+
+
+Second, differences in the implementation of the hypothesis test could affect the reported p-value. The supplied replication code uses a one-sided test for the combined sample, while alternative implementations may employ a two-sided test or an asymptotic approximation. These choices can produce different p-values without changing the observed group proportions. I cannot definitively identify which explanation accounts for the discrepancy.
+
+As an additional sensitivity check, I evaluate the results using a more conservative rejection threshold of .01 rather than .05. Under this alternative criterion, the number of replicated comparisons for which I reject the null hypothesis decreases from three to two. The two remaining comparisons come from the polynomial model’s standardized threshold estimates.
+
+This comparison demonstrates that the evidence supporting the relationship between freedom of discussion and monotonically increasing dose-response functions depends partly on the chosen inferential criterion. More broadly, the disagreement between the polynomial and threshold models suggests that the functional form may matter more for substantive conclusions than relatively small differences in p-values. These findings motivate further examination of the robustness and geographic generalizability of the original analysis.
+
+## **9. **
+
+
+## **References **
+
+Zhukov, Yuri M. 2023. “Repression Works (Just Not in Moderation).” *Comparative Political Studies* 56(11): 1663–1694. [https://doi.org/10.1177/00104140231152778](https://doi.org/10.1177/00104140231152778?utm_source=chatgpt.com).
+
+Zhukov, Yuri M., Christian Davenport, and Nadiya Kostyuk. 2019. “Introducing xSub: A New Portal for Cross-National Data on Sub-National Violence.” *Journal of Peace Research* 56(4): 604–614. [https://doi.org/10.1177/0022343319836697](https://doi.org/10.1177/0022343319836697?utm_source=chatgpt.com).
+
+Zhukov, Yuri M. 2022. “Replication Data for: Repression Works (Just Not in Moderation).” Harvard Dataverse. [https://doi.org/10.7910/DVN/0KE1PN](https://doi.org/10.7910/DVN/0KE1PN?utm_source=chatgpt.com).
+
+
+
